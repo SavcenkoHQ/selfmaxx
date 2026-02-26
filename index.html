@@ -1,0 +1,556 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+<meta name="theme-color" content="#0C0C0C"/>
+<title>Selfmaxx — 90 Day System</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:ital,wght@0,300;0,400;0,500;0,700;1,400&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.2/babel.min.js"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{background:#0C0C0C;overscroll-behavior:none;font-family:'DM Sans',sans-serif}
+input[type=range]{-webkit-appearance:none;appearance:none;height:4px;border-radius:100px;background:#1F1F1F;outline:none;width:100%}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;border-radius:50%;background:#FF4500;cursor:pointer}
+textarea,input[type=text]{outline:none}
+::-webkit-scrollbar{width:0;height:0}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const { useState, useEffect } = React;
+
+// ── Constants ──────────────────────────────────────────────────────────────
+const O = "#FF4500", BG = "#0C0C0C", CARD = "#141414", BORDER = "#1F1F1F", WHITE = "#F2EDE8", GRAY = "#555", LG = "#888";
+
+const CHALLENGES = [
+  {w:1,title:"Audit Your Phone",desc:"Go through your screen time. Write down the exact hours wasted. Delete one app you know is a problem. Right now."},
+  {w:2,title:"Cold War",desc:"Cold shower every morning. Start cold — not warm then cold. 60 seconds minimum. No exceptions for 7 days."},
+  {w:3,title:"The Conversation",desc:"There's a conversation you've been avoiding. With a parent, a friend, yourself. Have it this week."},
+  {w:4,title:"24 Hours Phone-Free",desc:"Pick one day. No phone from wake to sleep. Write a full page about what you noticed about yourself."},
+  {w:5,title:"Build Something",desc:"Start one thing you've been putting off. A project, a skill, anything. Doesn't have to be big. Just start today."},
+  {w:6,title:"Input Detox",desc:"No Netflix, YouTube, or podcasts for 5 days. Only books, real conversations, and your own thoughts."},
+  {w:7,title:"The Hard Physical Thing",desc:"Do something physical that genuinely scares you. A long run, a hike, a new workout. Do it."},
+  {w:8,title:"Complaining Fast",desc:"Zero complaints for 7 days. Every time you catch yourself, write it down instead. Count them on Sunday."},
+  {w:9,title:"Teach Someone",desc:"Take one thing you've learned in 60 days and teach it to someone. A friend, a post online. Teaching is mastery."},
+  {w:10,title:"The Future Letter",desc:"Write a letter to yourself at Day 180. Tell him what you built, what you expect, what you won't accept."},
+  {w:11,title:"Maximum Week",desc:"Your highest-effort week of the entire 90 days. Best sleep, best workouts, most focused work. Find your ceiling."},
+  {w:12,title:"Day 90 Reflection",desc:"Block 2 hours. Go somewhere quiet. Re-read your Day 1 audit. Write a full reflection of your transformation."},
+];
+
+const PROMPTS = [
+  "What story am I telling myself about why I can't change?",
+  "What would I do today if I wasn't afraid of failing?",
+  "What does my inner voice say when I make a mistake?",
+  "What do I actually want — not what others expect from me?",
+  "When do I feel most alive? When do I feel most dead?",
+  "What's one belief I have about myself that I know isn't true?",
+  "What am I avoiding right now?",
+  "Who in my life brings me up? Who drags me down?",
+  "What am I building? What's it actually for?",
+  "Where am I being a coward?",
+  "What would I regret most at age 30 if I don't change now?",
+  "What does discipline actually feel like today vs. when I started?",
+];
+
+const HABITS = [
+  {id:"morning",label:"Morning routine",icon:"🌅"},
+  {id:"workout",label:"Workout / movement",icon:"💪"},
+  {id:"deepwork",label:"Deep work block (1hr+)",icon:"⚡"},
+  {id:"phone",label:"Phone discipline",icon:"📵"},
+  {id:"cold",label:"Cold shower",icon:"🧊"},
+  {id:"read",label:"Read 15+ minutes",icon:"📖"},
+];
+
+// ── Storage ────────────────────────────────────────────────────────────────
+const store = {
+  get: k => { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : null; } catch { return null; } },
+  set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} },
+};
+
+// ── Shared UI components ───────────────────────────────────────────────────
+const Tag = ({children}) => (
+  <div style={{fontFamily:"'DM Mono',monospace",fontSize:10,color:O,letterSpacing:2,textTransform:"uppercase",marginBottom:8}}>{children}</div>
+);
+
+const Card = ({children, orange, style={}}) => (
+  <div style={{background: orange ? "#1a0d00" : CARD, border:`1px solid ${orange ? O+"44" : BORDER}`, borderRadius:16, padding:20, marginBottom:12, ...style}}>{children}</div>
+);
+
+const Btn = ({children, onClick, ghost, style={}}) => (
+  <button onClick={onClick} style={{width:"100%",padding:16,background: ghost ? "transparent" : O, border:`1px solid ${ghost ? BORDER : O}`,borderRadius:14,color: ghost ? LG : WHITE,fontSize:15,fontWeight:800,cursor:"pointer",letterSpacing:1,fontFamily:"'DM Sans',sans-serif",marginTop:8,...style}}>{children}</button>
+);
+
+const Mono = ({children, style={}}) => (
+  <div style={{fontFamily:"'DM Mono',monospace",fontSize:11,color:GRAY,letterSpacing:1,...style}}>{children}</div>
+);
+
+const Bar = ({pct}) => (
+  <div style={{height:4,background:BORDER,borderRadius:100,overflow:"hidden",marginTop:8}}>
+    <div style={{height:"100%",width:`${pct}%`,background:`linear-gradient(90deg,${O},#ff6b00)`,borderRadius:100,transition:"width 0.5s ease"}}/>
+  </div>
+);
+
+const Bebas = ({children, size=22, color=WHITE, style={}}) => (
+  <div style={{fontFamily:"'Bebas Neue',sans-serif",fontSize:size,letterSpacing:1,color,...style}}>{children}</div>
+);
+
+// ── AUDIT SCREEN ───────────────────────────────────────────────────────────
+function AuditScreen({onComplete}) {
+  const [step, setStep] = useState(0);
+  const [scores, setScores] = useState({body:5,mind:5,work:5,identity:5});
+  const [answers, setAnswers] = useState({q1:"",q2:"",q3:"",q4:"",q5:""});
+
+  const pillars = [
+    {key:"body",emoji:"💪",label:"Body",desc:"How do you feel physically day to day?"},
+    {key:"mind",emoji:"🧠",label:"Mind",desc:"How focused and in control are you mentally?"},
+    {key:"work",emoji:"⚡",label:"Work",desc:"How much progress are you making on what matters?"},
+    {key:"identity",emoji:"🪞",label:"Identity",desc:"How close are you to the person you want to be?"},
+  ];
+
+  const questions = [
+    {key:"q1",q:"What's the one habit holding you back most?",hint:"Be specific. 'Spending 4hrs on my phone' not 'laziness'."},
+    {key:"q2",q:"Walk me through your actual daily routine.",hint:"Not the ideal version. The real one."},
+    {key:"q3",q:"What are you most ashamed of about where you are?",hint:"This one is uncomfortable. Write it anyway."},
+    {key:"q4",q:"What's the one thing that would make this 90 days worth it?",hint:"Your north star. Be specific."},
+    {key:"q5",q:"Why haven't you done this before?",hint:"Honest answer only."},
+  ];
+
+  if (step === 0) return (
+    <div style={{padding:"64px 24px 40px"}}>
+      <Tag>selfmaxx audit</Tag>
+      <Bebas size={56} style={{lineHeight:0.9,marginBottom:20}}>BEFORE<br/>YOU <span style={{color:O}}>START.</span></Bebas>
+      <p style={{fontSize:15,color:LG,lineHeight:1.8,marginBottom:16}}>
+        Most guys jump into a new system and lie to themselves in week one.{" "}
+        <span style={{color:WHITE}}>Selfmaxx doesn't work that way.</span>
+      </p>
+      <p style={{fontSize:13,color:LG,lineHeight:1.7}}>The next 5 minutes are the most important of the entire 90 days. Answer everything with total honesty. Nobody sees this but you.</p>
+      <Btn onClick={() => setStep(1)} style={{marginTop:40}}>I'M READY — LET'S GO</Btn>
+    </div>
+  );
+
+  if (step === 1) return (
+    <div style={{padding:"64px 24px 40px"}}>
+      <Tag>step 1 of 3 — rate yourself</Tag>
+      <Bebas size={32} style={{marginBottom:4}}>HONEST SCORES</Bebas>
+      <p style={{fontSize:13,color:LG,marginBottom:24}}>Rate each area 1–10. Be brutal.</p>
+      {pillars.map(p => (
+        <Card key={p.key} style={{marginBottom:16}}>
+          <div style={{display:"flex",justifyContent:"space-between",alignItems:"center"}}>
+            <div>
+              <div style={{fontSize:17,marginBottom:4,fontWeight:600}}>{p.emoji} {p.label}</div>
+              <div style={{fontSize:12,color:LG}}>{p.desc}</div>
+            </div>
+            <Bebas size={44} color={O}>{scores[p.key]}</Bebas>
+          </div>
+          <input type="range" min="1" max="10" value={scores[p.key]}
+            onChange={e => setScores(prev => ({...prev,[p.key]:+e.target.value}))}
+            style={{marginTop:12,accentColor:O}}/>
+          <div style={{display:"flex",justifyContent:"space-between",marginTop:4}}>
+            <Mono>1 — rock bottom</Mono><Mono>10 — elite</Mono>
+          </div>
+        </Card>
+      ))}
+      <Btn onClick={() => setStep(2)}>NEXT — THE HARD QUESTIONS</Btn>
+    </div>
+  );
+
+  if (step === 2) return (
+    <div style={{padding:"64px 24px 40px"}}>
+      <Tag>step 2 of 3 — hard questions</Tag>
+      <Bebas size={32} style={{marginBottom:4}}>NO BULLSHIT.</Bebas>
+      <p style={{fontSize:13,color:LG,marginBottom:24}}>Answer each one. Real answers only.</p>
+      {questions.map((q,i) => (
+        <div key={q.key} style={{marginBottom:20}}>
+          <div style={{fontSize:14,fontWeight:700,color:WHITE,marginBottom:4}}>
+            <span style={{color:O,fontFamily:"'DM Mono',monospace"}}>0{i+1}. </span>{q.q}
+          </div>
+          <div style={{fontSize:12,color:LG,marginBottom:8}}>{q.hint}</div>
+          <textarea rows={3}
+            style={{width:"100%",background:"#0d0d0d",border:`1px solid ${BORDER}`,borderRadius:12,padding:"14px 16px",color:WHITE,fontSize:14,fontFamily:"'DM Sans',sans-serif",resize:"none",lineHeight:1.6,boxSizing:"border-box"}}
+            placeholder="Your answer..."
+            value={answers[q.key]}
+            onChange={e => setAnswers(a => ({...a,[q.key]:e.target.value}))}/>
+        </div>
+      ))}
+      <Btn onClick={() => setStep(3)}>FINISH THE AUDIT</Btn>
+    </div>
+  );
+
+  const lowest = Object.entries(scores).sort((a,b) => a[1]-b[1])[0];
+  const pNames = {body:"💪 Body",mind:"🧠 Mind",work:"⚡ Work",identity:"🪞 Identity"};
+
+  return (
+    <div style={{padding:"64px 24px 40px"}}>
+      <Tag>step 3 of 3 — your starting point</Tag>
+      <Bebas size={48} color={O} style={{marginBottom:20,lineHeight:1}}>YOU'RE READY.</Bebas>
+      <Card orange>
+        <Mono style={{marginBottom:6,color:O}}>PRIORITY PILLAR</Mono>
+        <Bebas size={30}>{pNames[lowest[0]]}</Bebas>
+        <p style={{fontSize:13,color:LG,marginTop:8}}>This scored lowest. It gets the most focus in Phase 1.</p>
+      </Card>
+      {answers.q4 && (
+        <Card>
+          <Mono style={{marginBottom:6}}>YOUR 90-DAY NORTH STAR</Mono>
+          <p style={{fontSize:15,color:WHITE,fontStyle:"italic",lineHeight:1.6}}>"{answers.q4}"</p>
+        </Card>
+      )}
+      <Card>
+        <Mono style={{marginBottom:6}}>FIRST HABIT TO KILL</Mono>
+        <p style={{fontSize:14,color:WHITE,marginTop:4}}>{answers.q1 || "Set this in your Identity page."}</p>
+      </Card>
+      <p style={{fontSize:13,color:LG,lineHeight:1.7,margin:"20px 0"}}>You just did something most people never do. You looked at yourself clearly. Now the work begins.</p>
+      <Btn onClick={() => onComplete({scores,answers,startDate:new Date().toISOString()})}>START DAY 1 →</Btn>
+    </div>
+  );
+}
+
+// ── DASHBOARD ──────────────────────────────────────────────────────────────
+function Dashboard({userData, checkins, onCheckIn}) {
+  const start = new Date(userData.startDate);
+  const now = new Date();
+  const day = Math.min(90, Math.max(1, Math.floor((now-start)/86400000)+1));
+  const phase = day<=30?1:day<=60?2:3;
+  const phaseNames = ["","FOUNDATION","BUILD","DOMINATE"];
+  const week = Math.min(12, Math.ceil(day/7));
+  const challenge = CHALLENGES.find(c=>c.w===week)||CHALLENGES[0];
+  const todayKey = now.toISOString().split("T")[0];
+  const done = Object.keys(checkins).length;
+  const pct = Math.round((day/90)*100);
+  const sc = userData.scores||{body:5,mind:5,work:5,identity:5};
+
+  return (
+    <div style={{padding:"52px 20px 20px"}}>
+      <div style={{display:"flex",justifyContent:"space-between",alignItems:"flex-start",marginBottom:24}}>
+        <div>
+          <Mono>SELFMAXX</Mono>
+          <Bebas size={30} style={{lineHeight:1.1}}>DAY <span style={{color:O}}>{day}</span> OF 90</Bebas>
+        </div>
+        <div style={{textAlign:"right"}}>
+          <Mono>PHASE {phase}</Mono>
+          <Bebas size={16} color={O}>{phaseNames[phase]}</Bebas>
+        </div>
+      </div>
+
+      <Card>
+        <div style={{display:"flex",justifyContent:"space-between"}}>
+          <Mono>PROGRESS</Mono>
+          <span style={{fontFamily:"'DM Mono',monospace",fontSize:13,color:O}}>{pct}%</span>
+        </div>
+        <Bar pct={pct}/>
+        <div style={{display:"flex",justifyContent:"space-between",marginTop:10}}>
+          <Mono>{done} check-ins logged</Mono>
+          <Mono>{90-day} days left</Mono>
+        </div>
+      </Card>
+
+      {userData.answers?.q4 && (
+        <Card orange>
+          <Mono style={{marginBottom:6,color:O}}>YOUR NORTH STAR</Mono>
+          <p style={{color:WHITE,fontSize:14,fontStyle:"italic",lineHeight:1.6}}>"{userData.answers.q4}"</p>
+        </Card>
+      )}
+
+      {!checkins[todayKey] ? (
+        <Btn onClick={onCheckIn}>LOG TODAY'S CHECK-IN</Btn>
+      ) : (
+        <div style={{background:"#0d200d",border:"1px solid #1a4020",borderRadius:16,padding:20,textAlign:"center",marginBottom:12}}>
+          <div style={{fontSize:28,marginBottom:4}}>✅</div>
+          <div style={{fontWeight:700,color:"#4ade80",fontSize:14}}>Day {day} logged.</div>
+          <div style={{fontSize:13,color:LG}}>Come back tomorrow.</div>
+        </div>
+      )}
+
+      <Card>
+        <Mono style={{marginBottom:8}}>WEEK {week} CHALLENGE</Mono>
+        <div style={{fontSize:15,fontWeight:700,marginBottom:6}}>{challenge.title}</div>
+        <p style={{fontSize:13,color:LG,lineHeight:1.6}}>{challenge.desc}</p>
+      </Card>
+
+      <Bebas size={20} style={{marginTop:20,marginBottom:12}}>PILLAR SCORES</Bebas>
+      {[{key:"body",emoji:"💪",label:"Body"},{key:"mind",emoji:"🧠",label:"Mind"},{key:"work",emoji:"⚡",label:"Work"},{key:"identity",emoji:"🪞",label:"Identity"}].map(p => (
+        <div key={p.key} style={{display:"flex",alignItems:"center",marginBottom:14}}>
+          <div style={{fontSize:13,width:90}}>{p.emoji} {p.label}</div>
+          <div style={{flex:1,margin:"0 12px"}}><Bar pct={(sc[p.key]/10)*100}/></div>
+          <span style={{fontFamily:"'DM Mono',monospace",fontSize:11,color:O,width:20,textAlign:"right"}}>{sc[p.key]}</span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+// ── CHECK-IN ───────────────────────────────────────────────────────────────
+function CheckIn({onSave, existing}) {
+  const today = new Date();
+  const key = today.toISOString().split("T")[0];
+  const prompt = PROMPTS[today.getDate() % PROMPTS.length];
+  const [habits, setHabits] = useState(existing?.habits||{});
+  const [energy, setEnergy] = useState(existing?.energy||7);
+  const [win, setWin] = useState(existing?.win||"");
+  const [improve, setImprove] = useState(existing?.improve||"");
+  const [journal, setJournal] = useState(existing?.journal||"");
+  const [saved, setSaved] = useState(!!existing);
+  const done = Object.values(habits).filter(Boolean).length;
+  const TA = {width:"100%",background:"#0d0d0d",border:`1px solid ${BORDER}`,borderRadius:12,padding:"14px 16px",color:WHITE,fontSize:14,fontFamily:"'DM Sans',sans-serif",resize:"none",lineHeight:1.6,boxSizing:"border-box"};
+
+  const save = () => { onSave(key,{habits,energy,win,improve,journal,date:key}); setSaved(true); };
+
+  return (
+    <div style={{padding:"52px 20px 20px"}}>
+      <Tag>daily check-in</Tag>
+      <Bebas size={24} style={{marginBottom:20}}>
+        {today.toLocaleDateString("en",{weekday:"long",month:"short",day:"numeric"}).toUpperCase()}
+      </Bebas>
+
+      {saved && (
+        <div style={{background:"#0d200d",border:"1px solid #1a4020",borderRadius:16,padding:16,textAlign:"center",marginBottom:16}}>
+          <div style={{color:"#4ade80",fontWeight:700}}>✅ Saved — good work today.</div>
+        </div>
+      )}
+
+      <Card>
+        <div style={{display:"flex",justifyContent:"space-between",marginBottom:14}}>
+          <Mono>NON-NEGOTIABLES</Mono>
+          <span style={{fontFamily:"'DM Mono',monospace",fontSize:12,color:O}}>{done}/{HABITS.length}</span>
+        </div>
+        {HABITS.map(h => (
+          <div key={h.id} onClick={() => setHabits(prev=>({...prev,[h.id]:!prev[h.id]}))}
+            style={{display:"flex",alignItems:"center",gap:12,padding:"12px 0",borderBottom:`1px solid ${BORDER}`,cursor:"pointer"}}>
+            <div style={{width:22,height:22,borderRadius:6,border:`2px solid ${habits[h.id]?O:GRAY}`,background:habits[h.id]?O:"transparent",display:"flex",alignItems:"center",justifyContent:"center",flexShrink:0,transition:"all 0.15s"}}>
+              {habits[h.id] && <span style={{color:WHITE,fontSize:13}}>✓</span>}
+            </div>
+            <span style={{fontSize:14,color:habits[h.id]?WHITE:LG}}>{h.icon} {h.label}</span>
+          </div>
+        ))}
+      </Card>
+
+      <Card>
+        <div style={{display:"flex",justifyContent:"space-between",marginBottom:8}}>
+          <Mono>ENERGY LEVEL</Mono>
+          <Bebas size={28} color={O}>{energy}</Bebas>
+        </div>
+        <input type="range" min="1" max="10" value={energy} onChange={e=>setEnergy(+e.target.value)} style={{accentColor:O}}/>
+      </Card>
+
+      <Mono style={{marginBottom:8}}>TODAY'S BIGGEST WIN</Mono>
+      <textarea rows={2} style={{...TA,marginBottom:16}} placeholder="One sentence." value={win} onChange={e=>setWin(e.target.value)}/>
+
+      <Mono style={{marginBottom:8}}>ONE THING I'D DO DIFFERENTLY</Mono>
+      <textarea rows={2} style={{...TA,marginBottom:16}} placeholder="Be honest." value={improve} onChange={e=>setImprove(e.target.value)}/>
+
+      <Mono style={{marginBottom:4}}>TODAY'S JOURNAL PROMPT</Mono>
+      <div style={{fontSize:13,color:O,fontStyle:"italic",marginBottom:8}}>"{prompt}"</div>
+      <textarea rows={4} style={{...TA,marginBottom:20}} placeholder="Write something real." value={journal} onChange={e=>setJournal(e.target.value)}/>
+
+      <Btn onClick={save}>{saved?"UPDATE CHECK-IN":"SAVE CHECK-IN"}</Btn>
+    </div>
+  );
+}
+
+// ── PILLARS ────────────────────────────────────────────────────────────────
+function Pillars() {
+  const [active, setActive] = useState("body");
+  const P = {
+    body:{emoji:"💪",label:"Body",intro:"Your body is the foundation of everything else. You can't think clearly when you're exhausted. Take care of the only body you'll ever have.",sections:[
+      {title:"The Selfmaxx 5",items:["Eat protein at every meal (eggs, meat, fish, yogurt)","Drink 2–3 litres of water daily","No fast food more than once a week","Stop eating 2 hours before bed","Cook your own food 5+ days a week"]},
+      {title:"Sleep Standard",items:["7.5–9 hours — non-negotiable","Same bedtime every night (±30 mins)","No phone 30 mins before sleep","Dark, cool room"]},
+      {title:"Training",items:["Move your body every single day","Strength train 3–4x per week minimum","Walk 8,000+ steps on rest days","Start: Reddit PPL (search it — free, proven)"]},
+    ]},
+    mind:{emoji:"🧠",label:"Mind",intro:"The thoughts you let in, the content you consume, the way you talk to yourself — all of it is shaping who you become.",sections:[
+      {title:"Daily Mental Reps",items:["Cold shower — trains mind over comfort","Journaling — use today's prompt","Read 15+ minutes (real books)","No phone first 30 mins after waking","Do one uncomfortable thing daily"]},
+      {title:"Reading List — Start Here",items:["Can't Hurt Me — David Goggins","The War of Art — Steven Pressfield","Atomic Habits — James Clear","12 Rules for Life — Jordan Peterson"]},
+      {title:"Go Deeper",items:["Meditations — Marcus Aurelius (start Book 2)","The Obstacle Is the Way — Ryan Holiday","Deep Work — Cal Newport"]},
+    ]},
+    work:{emoji:"⚡",label:"Work",intro:"The guys who will be ahead of you at 25 are not waiting. They're building right now. What are you building?",sections:[
+      {title:"The Deep Work Standard",items:["One 60+ minute distraction-free block daily","Phone in another room or off completely","Single task — no switching","Log it in your check-in every day"]},
+      {title:"What To Build",items:["A skill that makes you money (copy, design, code, video)","A side project or business","Your grades if school is the priority","A body of work people can see online"]},
+      {title:"90-Day Goals",items:["Big goal: one main thing to achieve","Skill goal: one skill to build","Daily goal: the habit to lock in"]},
+    ]},
+    identity:{emoji:"🪞",label:"Identity",intro:"This is the most important pillar. Every other app tracks habits. This one asks you to decide who you are.",sections:[
+      {title:"The Identity Questions",items:["Who am I right now — honest answer?","Who am I becoming — specific, detailed?","What are my non-negotiable standards?","What am I leaving behind?"]},
+      {title:"Monthly Check-In",items:["Re-read your Day 1 answers","What's changed? What surprised you?","Rate yourself vs. your vision (1–10)","One word to describe who you were this month"]},
+      {title:"The Day 90 Letter",items:["Block 2 hours on Day 90","Go somewhere quiet","Write to the version of you from Day 1","Tell him what happened. Be honest."]},
+    ]},
+  };
+  const cur = P[active];
+
+  return (
+    <div style={{padding:"52px 20px 20px"}}>
+      <Tag>the 4 pillars</Tag>
+      <Bebas size={28} style={{marginBottom:16}}>YOUR SYSTEM</Bebas>
+
+      <div style={{display:"flex",gap:8,marginBottom:24,overflowX:"auto",paddingBottom:4}}>
+        {Object.entries(P).map(([k,p]) => (
+          <button key={k} onClick={()=>setActive(k)}
+            style={{display:"inline-flex",alignItems:"center",gap:6,padding:"8px 14px",borderRadius:100,border:`1px solid ${active===k?O:BORDER}`,background:active===k?O+"18":"transparent",color:active===k?O:LG,fontSize:13,fontWeight:active===k?700:400,cursor:"pointer",whiteSpace:"nowrap",fontFamily:"'DM Sans',sans-serif"}}>
+            {p.emoji} {p.label}
+          </button>
+        ))}
+      </div>
+
+      <Card orange>
+        <Bebas size={26} style={{marginBottom:8}}>{cur.emoji} {cur.label.toUpperCase()}</Bebas>
+        <p style={{fontSize:13,color:LG,lineHeight:1.65}}>{cur.intro}</p>
+      </Card>
+
+      {cur.sections.map((sec,i) => (
+        <Card key={i}>
+          <Mono style={{marginBottom:12}}>{sec.title.toUpperCase()}</Mono>
+          {sec.items.map((item,j) => (
+            <div key={j} style={{display:"flex",gap:10,marginBottom:10}}>
+              <div style={{color:O,fontSize:12,marginTop:3,flexShrink:0}}>▸</div>
+              <div style={{fontSize:13,color:LG,lineHeight:1.6}}>{item}</div>
+            </div>
+          ))}
+        </Card>
+      ))}
+    </div>
+  );
+}
+
+// ── COACH ──────────────────────────────────────────────────────────────────
+function Coach() {
+  const [copied, setCopied] = useState(false);
+  const prompt = `You are my personal self-development coach for the next 90 days. Your role is to be direct, honest, and challenging — like a mentor who genuinely cares about my growth but doesn't sugarcoat things.
+
+My profile:
+- Age range: 14–20
+- I'm using the Selfmaxx 90-day system
+- My 4 pillars are: Body, Mind, Work, Identity
+- My goal is to become the best version of myself
+
+Your approach:
+- Be direct and honest, not motivational-poster fluffy
+- Ask me hard questions I might not want to answer
+- Hold me accountable to what I tell you
+- Give specific, actionable advice
+- Call out my excuses when you see them
+
+Start by asking me where I am in my 90-day journey and what I'm currently struggling with most.`;
+
+  const copy = () => {
+    navigator.clipboard.writeText(prompt).then(()=>{setCopied(true);setTimeout(()=>setCopied(false),2500);});
+  };
+
+  const starters = [
+    "Here's my Selfmaxx Audit answer: [paste]. What should I focus on first?",
+    "I'm in Week X of Phase Y. Here's what's working / not: [paste]. What do I adjust?",
+    "My 'Who I'm Becoming' vision: [paste]. Is this specific enough? Push me harder.",
+    "I feel like giving up. Here's what's going on: [paste].",
+  ];
+
+  const vault = [
+    {label:"YouTube",items:["Dan Koe","Alex Hormozi","Hamza Ahmed","Better Ideas"]},
+    {label:"Podcasts",items:["The Dan Koe Podcast","Modern Wisdom","Huberman Lab"]},
+    {label:"Books",items:["Can't Hurt Me — Goggins","Atomic Habits — Clear","The War of Art — Pressfield","Meditations — Aurelius"]},
+  ];
+
+  return (
+    <div style={{padding:"52px 20px 20px"}}>
+      <Tag>ai coach + vault</Tag>
+      <Bebas size={28} style={{marginBottom:8}}>YOUR COACH</Bebas>
+      <p style={{fontSize:13,color:LG,marginBottom:20}}>Copy the prompt. Paste into ChatGPT. Start talking.</p>
+
+      <div style={{background:"#0d0d0d",border:`1px solid ${O}44`,borderRadius:16,padding:20,marginBottom:12}}>
+        <Mono style={{marginBottom:10,color:O}}>THE SELFMAXX PROMPT — COPY THIS</Mono>
+        <p style={{fontSize:12,color:GRAY,lineHeight:1.7,marginBottom:16}}>{prompt}</p>
+        <button onClick={copy} style={{width:"100%",padding:14,background:copied?"#1a4020":O,border:"none",borderRadius:12,color:copied?"#4ade80":WHITE,fontSize:14,fontWeight:800,cursor:"pointer",fontFamily:"'DM Sans',sans-serif"}}>
+          {copied?"✓ COPIED":"COPY PROMPT"}
+        </button>
+      </div>
+
+      <Bebas size={20} style={{marginTop:24,marginBottom:12}}>STARTER QUESTIONS</Bebas>
+      {starters.map((st,i) => (
+        <Card key={i} style={{marginBottom:10}}>
+          <div style={{display:"flex",gap:10}}>
+            <span style={{color:O,fontFamily:"'DM Mono',monospace",fontSize:12,flexShrink:0}}>0{i+1}</span>
+            <span style={{fontSize:13,color:LG,lineHeight:1.6,fontStyle:"italic"}}>"{st}"</span>
+          </div>
+        </Card>
+      ))}
+
+      <Bebas size={20} style={{marginTop:24,marginBottom:14}}>🗄️ THE VAULT</Bebas>
+      {vault.map((r,i) => (
+        <Card key={i}>
+          <Mono style={{marginBottom:10}}>{r.label.toUpperCase()}</Mono>
+          {r.items.map((item,j) => (
+            <div key={j} style={{display:"flex",gap:10,marginBottom:8}}>
+              <div style={{color:O,fontSize:12,marginTop:2}}>▸</div>
+              <div style={{fontSize:13,color:LG}}>{item}</div>
+            </div>
+          ))}
+        </Card>
+      ))}
+    </div>
+  );
+}
+
+// ── MAIN APP ───────────────────────────────────────────────────────────────
+function App() {
+  const [screen, setScreen] = useState("loading");
+  const [userData, setUserData] = useState(null);
+  const [checkins, setCheckins] = useState({});
+  const [tab, setTab] = useState("home");
+
+  useEffect(() => {
+    const u = store.get("selfmaxx_user");
+    const c = store.get("selfmaxx_checkins");
+    if (u) { setUserData(u); setCheckins(c||{}); setScreen("app"); }
+    else setScreen("audit");
+  }, []);
+
+  const handleAudit = data => { setUserData(data); store.set("selfmaxx_user",data); setScreen("app"); };
+  const handleCheckin = (k,d) => { const u={...checkins,[k]:d}; setCheckins(u); store.set("selfmaxx_checkins",u); };
+  const today = new Date().toISOString().split("T")[0];
+
+  const nav = [
+    {id:"home",label:"Home",icon:"⊞"},
+    {id:"checkin",label:"Check In",icon:"✓"},
+    {id:"pillars",label:"Pillars",icon:"◈"},
+    {id:"coach",label:"Coach",icon:"⟡"},
+  ];
+
+  const appStyle = {background:BG,minHeight:"100vh",maxWidth:430,margin:"0 auto",color:WHITE,position:"relative"};
+
+  if (screen==="loading") return (
+    <div style={{...appStyle,display:"flex",alignItems:"center",justifyContent:"center"}}>
+      <Bebas size={42} color={O} style={{letterSpacing:4}}>SELFMAXX</Bebas>
+    </div>
+  );
+
+  if (screen==="audit") return (
+    <div style={appStyle}><div style={{paddingBottom:40}}><AuditScreen onComplete={handleAudit}/></div></div>
+  );
+
+  return (
+    <div style={appStyle}>
+      <div style={{paddingBottom:90}}>
+        {tab==="home" && <Dashboard userData={userData} checkins={checkins} onCheckIn={()=>setTab("checkin")}/>}
+        {tab==="checkin" && <CheckIn onSave={handleCheckin} existing={checkins[today]}/>}
+        {tab==="pillars" && <Pillars/>}
+        {tab==="coach" && <Coach/>}
+      </div>
+      <nav style={{position:"fixed",bottom:0,left:"50%",transform:"translateX(-50%)",width:"100%",maxWidth:430,background:"#0e0e0e",borderTop:`1px solid ${BORDER}`,display:"flex",zIndex:100,padding:"8px 0 20px"}}>
+        {nav.map(item => (
+          <button key={item.id} onClick={()=>setTab(item.id)}
+            style={{flex:1,display:"flex",flexDirection:"column",alignItems:"center",gap:4,padding:"8px 4px",cursor:"pointer",border:"none",background:"none",color:tab===item.id?O:LG,opacity:tab===item.id?1:0.4,transition:"all 0.15s"}}>
+            <span style={{fontSize:20}}>{item.icon}</span>
+            <span style={{fontSize:10,fontWeight:tab===item.id?700:400,letterSpacing:"0.5px",textTransform:"uppercase",color:tab===item.id?O:LG}}>{item.label}</span>
+          </button>
+        ))}
+      </nav>
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById("root")).render(<App/>);
+</script>
+</body>
+</html>
